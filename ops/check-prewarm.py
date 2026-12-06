@@ -13,7 +13,7 @@ try:
     symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','DOGEUSDT']
     # Ranking fixture only: quotes/trades below come directly from public Binance.
     m.market_stats={symbol:(1e9,10-i) for i,symbol in enumerate(symbols)}
-    m.change_12h_percent={symbol:1 for symbol in symbols}
+    m.change_2h_percent={symbol:1 for symbol in symbols}
     selected=m.order_flow_symbols()
     assert set(selected)==set(symbols) and not m.leaders and not m.pending_candidates
     s.set_symbols(selected);s.start()

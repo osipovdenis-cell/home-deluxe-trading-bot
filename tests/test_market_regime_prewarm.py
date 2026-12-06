@@ -16,7 +16,7 @@ class PrewarmTests(unittest.TestCase):
     def test_watch_starts_before_leader_or_signal_and_is_bounded(self):
         m=self.monitor()
         m.market_stats={f'S{i}':(1000,20-i) for i in range(30)}
-        m.change_12h_percent={s:1 for s in m.market_stats}
+        m.change_2h_percent={s:1 for s in m.market_stats}
         self.assertEqual(m.order_flow_symbols(now=100),('S0','S1','S2','S3','S4'))
         self.assertFalse(m.leaders)
         self.assertFalse(m.pending_candidates)
@@ -26,14 +26,14 @@ class PrewarmTests(unittest.TestCase):
     def test_near_anomaly_is_prewarmed_without_creating_a_signal(self):
         m=self.monitor()
         m.market_stats={f'D{i}':(1000,10-i) for i in range(5)}|{'NEAR':(1000,0),'RED':(1000,99),'THIN':(1,99)}
-        m.change_12h_percent={s:1 for s in m.market_stats};m.change_12h_percent['RED']=-1
+        m.change_2h_percent={s:1 for s in m.market_stats};m.change_2h_percent['RED']=-1
         m.anomaly_history['NEAR']=deque([(90,100),(100,102)])
         result=m.order_flow_symbols(now=100)
         self.assertIn('NEAR',result);self.assertNotIn('RED',result);self.assertNotIn('THIN',result)
         self.assertFalse(m.pending_candidates)
 
     def test_ranking_does_not_churn_every_tick_and_required_members_win(self):
-        m=self.monitor();m.market_stats={'A':(1000,10)};m.change_12h_percent={'A':1,'B':1}
+        m=self.monitor();m.market_stats={'A':(1000,10)};m.change_2h_percent={'A':1,'B':1}
         self.assertEqual(m.order_flow_symbols(now=100),('A',))
         m.market_stats={'B':(1000,10)}
         self.assertEqual(m.order_flow_symbols(now=101),('A',))

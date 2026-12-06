@@ -185,7 +185,7 @@ class ExecutionTests(unittest.TestCase):
             market.execution_safety.return_value=(True,None,.01)
             market.leader_entry_quality.return_value=(True,None)
             market.entry_dynamics.return_value=EntryDynamics(.1,.1,.2,.3,.5,-.1,0,0,50)
-            market.change_12h_percent={'R':10}
+            market.change_2h_percent={'R':10}
             market.rocket_shadow_sink=Mock()
             settings=SimpleNamespace(early_threshold_percent=.5,paper_take_profit_1_percent=.7,
                 paper_take_profit_2_percent=1,paper_stop_loss_percent=.5,paper_min_ai_score=70,
@@ -231,7 +231,7 @@ class ExecutionTests(unittest.TestCase):
             market.execution_safety.return_value=(True,None,.01)
             market.leader_entry_quality.return_value=(True,None)
             market.entry_dynamics.return_value=EntryDynamics(.1,.1,.2,.3,.5,-.1,0,0,50)
-            market.change_12h_percent={'R':10}
+            market.change_2h_percent={'R':10}
             market.rocket_shadow_sink=Mock()
             settings=SimpleNamespace(early_threshold_percent=.5,paper_take_profit_1_percent=.7,
                 paper_take_profit_2_percent=1,paper_stop_loss_percent=.5,paper_min_ai_score=70,

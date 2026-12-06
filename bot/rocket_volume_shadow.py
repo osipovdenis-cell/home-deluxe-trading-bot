@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from bot.rocket_entry_guard import finite, fading_buy_guard
 from bot.rocket_cards import entry_probe
 
-VERSION = 'rocket-volume-continuation-v2-entry-C'
+VERSION = 'rocket-volume-continuation-v3-entry-C-2h'
 
 
 def number(value):
@@ -30,12 +30,12 @@ def capture(market, signal, context, started):
                             probe_provider=market.__dict__.get('rocket_volume_probe')) or {}
         return evaluate(probe, context, signal.price,
                         market.tick_sizes.get(signal.symbol),
-                        market.change_12h_percent.get(signal.symbol), time.time())
+                        market.change_2h_percent.get(signal.symbol), time.time())
     except Exception:
         return missing(at, 'ошибка снимка')
 
 
-def evaluate(probe, context, signal_price, tick_size, change12h, at):
+def evaluate(probe, context, signal_price, tick_size, change2h, at):
     flow = probe.get('after_flow') or probe.get('observed_flow') or {}
     changes = probe.get('changes') or {}
     f = {f'price_{seconds}s': number(changes.get(str(seconds))) for seconds in (5, 10, 20, 60)}
@@ -44,7 +44,7 @@ def evaluate(probe, context, signal_price, tick_size, change12h, at):
                   'spread_bps', 'spread_change_bps'):
         f[field] = number(flow.get(field))
     f.update(volume_ratio=number(context.volume_ratio_5m), signal_price=number(signal_price),
-             tick_size=number(tick_size), change_12h=number(change12h),
+             tick_size=number(tick_size), change_2h=number(change2h),
              context_buy_5s=number((probe.get('before_context') or {}).get('flow_buy_5s_usdt')),
              trade_age=number(probe.get('trade_age')), quote_age=number(probe.get('quote_age')))
     for window in (15, 60, 240):
@@ -56,7 +56,7 @@ def evaluate(probe, context, signal_price, tick_size, change12h, at):
                   features=f, hypothesis=None, reasons=[], feed_version=probe.get('feed_version',1))
     required = ('price_5s', 'price_10s', 'price_20s', 'price_60s', 'buy_5s_usdt',
                 'sell_5s_usdt', 'buy_60s_usdt', 'sell_60s_usdt', 'spread_bps',
-                'volume_ratio', 'signal_price', 'tick_size', 'change_12h', 'context_buy_5s')
+                'volume_ratio', 'signal_price', 'tick_size', 'change_2h', 'context_buy_5s')
     absent = [key for key in required if f[key] is None]
     stamp = result['evaluated_at']
     fresh = (stamp is not None and 0 <= at-stamp <= 2 and probe.get('fresh') is True
@@ -77,8 +77,8 @@ def evaluate(probe, context, signal_price, tick_size, change12h, at):
     guard, reason = fading_buy_guard(probe)
     if not guard:
         result['reasons'].append(reason)
-    if f['change_12h'] <= 0:
-        result['reasons'].append('нет роста за 12ч')
+    if f['change_2h'] <= 0:
+        result['reasons'].append('нет роста за 2ч')
     # Match existing execution limits, using the fresh spread rather than REST context.
     from bot.market import MarketMonitor
     monitor = SimpleNamespace(tick_sizes={'candidate': f['tick_size']})
@@ -164,7 +164,7 @@ def report_data(items, now):
 
 def report_text(data):
     lines=['🧪 Ракеты: объём ниже ×1 — только тень (правило выхода по типу сигнала)',
-           'B: цена растёт за 5/20/60с; покупки > продаж за 5 и 60с. Сохраняются проверки свежести, рыночного качества, роста за 12ч, спреда и шага цены.']
+           'B: цена растёт за 5/20/60с; покупки > продаж за 5 и 60с. Сохраняются проверки свежести, рыночного качества, роста за 2ч, спреда и шага цены.']
     for key,label in [('daily','24 часа'),('seven_days','7 дней')]:
         d=data[key]; b=d['selected']; states=d['execution_states']; all_=d['all_low_volume']
         lines.extend([f"{label}: отказов по объёму {d['candidates']}; неполных снимков {d['unknown_features']}; гипотезу прошли {d['hypothesis_passed']}, все проверки снимка {d['eligible']}.",

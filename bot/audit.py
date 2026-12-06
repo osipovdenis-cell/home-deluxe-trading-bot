@@ -1079,7 +1079,7 @@ class AuditLog:
         return "\n".join(lines)
 
     def leader_funnel_report_text(self, now: float, since: float) -> str:
-        """Show where green-12h leader candidates disappear before a trade."""
+        """Show where green-2h leader candidates disappear before a trade."""
         confirmation = self.connection.execute(
             "SELECT accepted,reason FROM confirmation_events "
             "WHERE resolved_at>=? AND resolved_at<? "
@@ -1138,7 +1138,7 @@ class AuditLog:
         return (
             "🛰 Воронка лидеров\n"
             f"{period_label(now, since)}\n"
-            f"После фильтра роста за 12 ч: {len(confirmation)}.\n"
+            f"После фильтра роста за действовавшее окно: {len(confirmation)}.\n"
             f"Выдержали 20 секунд: {passed_confirmation}; отклонены: "
             f"{len(confirmation) - passed_confirmation} ({confirmation_text}).\n"
             f"Дошли до рыночной проверки: {len(signals)}.\n"

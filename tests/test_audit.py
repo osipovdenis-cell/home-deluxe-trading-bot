@@ -159,7 +159,7 @@ class AuditTests(unittest.TestCase):
                     1_000_000, None, "AI недоступен",
                 )
                 report = log.leader_funnel_report_text(200, 0)
-                self.assertIn("После фильтра роста за 12 ч: 1", report)
+                self.assertIn("После фильтра роста за действовавшее окно: 1", report)
                 self.assertIn("Выдержали 20 секунд: 1", report)
                 self.assertIn("Получили ответ AI: 0; без ответа: 1", report)
                 self.assertIn("Тестовых покупок: 0", report)

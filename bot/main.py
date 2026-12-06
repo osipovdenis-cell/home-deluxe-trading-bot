@@ -399,8 +399,8 @@ def _process_signal(
     )
     dynamics_payload = dynamics.as_dict()
     dynamics_payload["second_chance_90s"] = bool(signal.is_rescue)
-    dynamics_payload["change_12h_percent"] = (
-        market.change_12h_percent.get(signal.symbol)
+    dynamics_payload["change_2h_percent"] = (
+        market.change_2h_percent.get(signal.symbol)
     )
     dynamics_payload["leader_mode"] = (
         signal.kind if "лидер" in signal.kind else None
@@ -815,7 +815,7 @@ def main() -> None:
         chat_id = settings.telegram_chat_id or telegram.latest_chat_id()
         telegram.discard_pending_updates()
         prices = market.fetch_prices()
-        market.refresh_12h_changes(prices, time.time())
+        market.refresh_2h_changes(prices, time.time())
         market_stream = AllMarketMiniTickerStream(market.symbols, settings.min_quote_volume_usdt)
         market_stream.seed(prices, market.market_stats)
         market_stream.start()
@@ -834,7 +834,7 @@ def main() -> None:
                 probe=entry_probe(market,SimpleNamespace(symbol=symbol,price=original['signal_price']),
                     SignalMarketContext(**original['before_context']),
                     EntryDynamics(**original['before_dynamics']),original['signal_at'])
-                probe['allowed']=fading_buy_guard(probe)[0] and market.change_12h_percent.get(symbol,0)>0
+                probe['allowed']=fading_buy_guard(probe)[0] and market.change_2h_percent.get(symbol,0)>0
                 return probe
             rocket_path_worker=RocketPathWorker(settings.audit_db_path,
                 recovery_probe=recovery_probe,recovery_stop=settings.paper_stop_loss_percent)
@@ -917,7 +917,7 @@ def main() -> None:
         )
         print(f"Потоки рынка запущены. Мониторинг: {monitoring}. ИИ: {ai_status}.", flush=True)
         last_market = last_audit = last_fallback = 0.0
-        last_12h_refresh = time.time()
+        last_2h_refresh = time.time()
         last_command_poll = time.time()
         while True:
             now = time.time()
@@ -1059,9 +1059,9 @@ def main() -> None:
                     prices.update(refreshed)
                     market_stream.set_symbols(market.symbols)
                     market_stream.seed(refreshed, market.market_stats)
-                if now - last_12h_refresh >= 300:
-                    market.refresh_12h_changes(prices, now)
-                    last_12h_refresh = now
+                if now - last_2h_refresh >= 300:
+                    market.refresh_2h_changes(prices, now)
+                    last_2h_refresh = now
                 time.sleep(0.1)
             except sqlite3.OperationalError as error:
                 recover_busy(error, audit.connection, trader.connection if trader else None)

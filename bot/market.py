@@ -10,7 +10,7 @@ import httpx
 
 
 # Version of signal classification; exported in reports to separate cohorts.
-SIGNAL_POLICY = 'leader-after-ordinary-v1'
+SIGNAL_POLICY = 'leader-after-ordinary-v2-2h'
 
 
 @dataclass(frozen=True)
@@ -184,8 +184,8 @@ class MarketMonitor:
         self.confirmation_rejections: deque[tuple[float, str, str]] = deque()
         self.confirmation_events: deque[ConfirmationEvent] = deque()
         self.market_stats: dict[str, tuple[float, float]] = {}
-        self.change_12h_percent: dict[str, float] = {}
-        self.last_12h_refresh = 0.0
+        self.change_2h_percent: dict[str, float] = {}
+        self.last_2h_refresh = 0.0
         self._flow_warm = WarmSymbols(20)
         self._prewarm_ranked = ()
         self._prewarm_at = -float("inf")
@@ -203,7 +203,7 @@ class MarketMonitor:
         if now-self._prewarm_at >= 30:
             eligible = [s for s,(volume,growth) in self.market_stats.items()
                         if volume>=self.min_quote_volume_usdt and math.isfinite(growth)
-                        and self.change_12h_percent.get(s,0)>0]
+                        and self.change_2h_percent.get(s,0)>0]
             daily = sorted(eligible,key=lambda s:(-self.market_stats[s][1],s))[:5]
             rising=[]
             for symbol in eligible:
@@ -303,10 +303,10 @@ class MarketMonitor:
         self.eligible_count = len(prices)
         return prices
 
-    def refresh_12h_changes(
+    def refresh_2h_changes(
         self, symbols, now: float | None = None
     ) -> dict[str, float]:
-        """Refresh Binance rolling 12-hour returns in API-safe batches."""
+        """Refresh Binance rolling 2-hour returns in API-safe batches."""
         selected = sorted(set(symbols) & self.symbols)
         changes: dict[str, float] = {}
 
@@ -317,7 +317,7 @@ class MarketMonitor:
                     "symbols": json.dumps(
                         batch, separators=(",", ":"), ensure_ascii=False
                     ),
-                    "windowSize": "12h",
+                    "windowSize": "2h",
                     "type": "MINI",
                     "symbolStatus": "TRADING",
                 },
@@ -347,8 +347,8 @@ class MarketMonitor:
 
         for offset in range(0, len(selected), 100):
             fetch_batch(selected[offset:offset + 100])
-        self.change_12h_percent = changes
-        self.last_12h_refresh = time.time() if now is None else now
+        self.change_2h_percent = changes
+        self.last_2h_refresh = time.time() if now is None else now
         return dict(changes)
 
     def fetch_minute_candles(
@@ -722,8 +722,8 @@ class MarketMonitor:
             while anomaly_points and anomaly_points[0][0] < now - self.anomaly_window_seconds:
                 anomaly_points.popleft()
             anomaly_change = (price / min(value for _, value in anomaly_points) - 1) * 100
-            change_12h = self.change_12h_percent.get(symbol)
-            if change_12h is None or not math.isfinite(change_12h) or change_12h <= 0:
+            change_2h = self.change_2h_percent.get(symbol)
+            if change_2h is None or not math.isfinite(change_2h) or change_2h <= 0:
                 self.pending_candidates.pop(symbol, None)
                 self.rescue_candidates.pop(symbol, None)
                 self.leaders.pop(symbol, None)
