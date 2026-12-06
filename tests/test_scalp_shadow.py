@@ -40,6 +40,7 @@ class ScalpShadowTests(unittest.TestCase):
             with self.subTest(name=name):
                 monitor = MarketMonitor('https://api.binance.com', ('AAAUSDT',),
                                         300, 3, 1800, early_threshold_percent=.5)
+                monitor.change_12h_percent["AAAUSDT"] = 1.0
                 audit = AuditLog(':memory:')
                 try:
                     if leader:
