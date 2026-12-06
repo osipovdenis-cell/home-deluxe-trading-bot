@@ -69,6 +69,7 @@ class SignalMarketContext:
     flow_bid_support_percent: float | None = None
     flow_spread_bps: float | None = None
     flow_spread_change_bps: float | None = None
+    depth_error: str | None = None
 
 
 @dataclass(frozen=True)
@@ -436,6 +437,7 @@ class MarketMonitor:
         imbalance = None
         bid_wall_share = None
         ask_wall_share = None
+        depth_error = None
         try:
             depth_response = self.client.get(
                 "/api/v3/depth", params={"symbol": symbol, "limit": 20}
@@ -464,10 +466,14 @@ class MarketMonitor:
                     max(price * quantity for price, quantity in asks)
                     / ask_depth * 100 if ask_depth > 0 else 0.0
                 )
-        except Exception:
-            # Стакан — дополнительный контекст: его сбой не должен скрывать
-            # уже полученные свечи и объём сигнала.
-            pass
+            else:
+                depth_error = "пустая сторона стакана"
+        except Exception as error:
+            status = getattr(getattr(error, "response", None), "status_code", None)
+            depth_error = type(error).__name__
+            if status is not None:
+                depth_error += f" (HTTP {status})"
+            spread_bps = None
         large_flow = (None,) * 7
         try:
             trades_response = self.client.get(
@@ -533,6 +539,7 @@ class MarketMonitor:
             trend_15m[1],
             trend_60m[1],
             trend_240m[1],
+            depth_error=depth_error,
         )
 
     def execution_safety(
@@ -544,7 +551,10 @@ class MarketMonitor:
         max_tick_percent: float = 0.1,
     ) -> tuple[bool, str | None, float | None]:
         if context is None or context.spread_bps is None:
-            return False, "нет надёжных данных о спреде", None
+            reason = "нет надёжных данных о спреде"
+            if context is not None and context.depth_error:
+                reason += f" (стакан Binance: {context.depth_error})"
+            return False, reason, None
         spread_percent = context.spread_bps / 100
         if spread_percent > max_spread_percent:
             return (
@@ -713,9 +723,7 @@ class MarketMonitor:
                 anomaly_points.popleft()
             anomaly_change = (price / min(value for _, value in anomaly_points) - 1) * 100
             change_12h = self.change_12h_percent.get(symbol)
-            if self.change_12h_percent and (
-                change_12h is None or change_12h <= 0
-            ):
+            if change_12h is None or not math.isfinite(change_12h) or change_12h <= 0:
                 self.pending_candidates.pop(symbol, None)
                 self.rescue_candidates.pop(symbol, None)
                 self.leaders.pop(symbol, None)
