@@ -24,7 +24,7 @@ def freeze_market(market, symbol, at):
     dynamics = market.entry_dynamics(symbol, at)
     view.entry_dynamics = lambda requested_symbol, requested_at: dynamics
     view.tick_sizes = dict(market.tick_sizes)
-    view.change_12h_percent = dict(market.change_12h_percent)
+    view.change_2h_percent = dict(market.change_2h_percent)
     return view
 
 

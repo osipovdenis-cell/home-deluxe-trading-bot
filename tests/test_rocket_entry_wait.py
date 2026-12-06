@@ -15,7 +15,7 @@ class ShortWaitTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.trader=PaperTrader(str(Path(self.tmp.name)/'test.db'),200,50,4,70,.5,.7,1,1.5,1,0,.2,
                                ordinary_max_open_positions=0)
-        self.market=SimpleNamespace(change_12h_percent={'R':1},rocket_shadow_sink=Mock())
+        self.market=SimpleNamespace(change_2h_percent={'R':1},rocket_shadow_sink=Mock())
         self.worker=RocketEntryWaitWorker(None,self.market,lambda:True,'unused')
         self.worker.prepare(self.trader)
         with patch('bot.rocket_entry_wait.time.time',return_value=100):
@@ -124,7 +124,7 @@ class ShortWaitTests(unittest.TestCase):
         self.worker.healthy=lambda:False
         self.assertEqual(self.tick([]),0)
         self.worker.healthy=lambda:True
-        self.market.change_12h_percent['R']=-1
+        self.market.change_2h_percent['R']=-1
         self.assertEqual(self.tick([]),0)
         self.assertEqual(self.worker.symbols(),())
 

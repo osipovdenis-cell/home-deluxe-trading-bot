@@ -39,14 +39,14 @@ class VolumeFeaturesTests(unittest.TestCase):
         self.assertFalse(evaluate(probe,context,100,.001,3,100)['hypothesis'])
 
     def test_other_market_guards_are_preserved(self):
-        for change in ('quality','fading','12h','spread','tick'):
+        for change in ('quality','fading','2h','spread','tick'):
             with self.subTest(change=change):
                 probe,context=snapshot();growth=3;tick=.001
                 if change=='quality': probe.update(allowed=False,reason='спред не сокращается')
                 if change=='fading':
                     probe['before_context']['flow_buy_5s_usdt']=200
                     probe['changes']['10']=-.1
-                if change=='12h':growth=-1
+                if change=='2h':growth=-1
                 if change=='spread':probe['after_flow']['spread_bps']=30
                 if change=='tick':tick=1
                 result=evaluate(probe,context,100,tick,growth,100)
@@ -70,7 +70,7 @@ class VolumeFeaturesTests(unittest.TestCase):
 
     def test_snapshot_capture_uses_time_after_probe_and_no_rest(self):
         probe,context=snapshot(100.01)
-        market=SimpleNamespace(entry_dynamics=Mock(),tick_sizes={'X':.001},change_12h_percent={'X':3})
+        market=SimpleNamespace(entry_dynamics=Mock(),tick_sizes={'X':.001},change_2h_percent={'X':3})
         with patch('bot.rocket_volume_shadow.time.time',side_effect=[100,100.02]), \
              patch('bot.rocket_volume_shadow.entry_probe',return_value=probe):
             result=capture(market,PumpSignal('X',100,3,300,'лидер'),context,90)

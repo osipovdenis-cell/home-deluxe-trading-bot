@@ -17,7 +17,7 @@ from bot.rocket_entry_wait import RocketEntryWaitWorker
 from bot.rocket_recovery_shadow import new_leg, advance
 from bot.exit_policy import new_policy
 
-VERSION = 'rocket-timing-v5-frozen-exits'
+VERSION = 'rocket-timing-v6-frozen-exits-2h'
 SUFFIX = '.rocket_timing.sqlite3'
 WAIT, HORIZON = 90, 3600
 
@@ -146,7 +146,7 @@ class TimingModel:
                     ask,bid = w['ask'],w['bid']
                     execution = ((ask/bid-1)*100 <= .25
                                  and abs((ask/s['signal_price']-1)*100) < s['stop'])
-                    common = p.get('growth_12h') is True and execution
+                    common = p.get('growth_2h') is True and execution
                     first = s.get('checks',0)==0
                     current = fading_buy_guard(p)[0] if first else RocketEntryWaitWorker.recovered(p)
                     for k in waiting:
@@ -272,7 +272,7 @@ class TimingWorker:
                             probes[ident]=p
                             continue
                         p.update(before_context=asdict(context),allowed=False,reason='поток не готов',
-                                 growth_12h=self.market.change_12h_percent.get(signal.symbol,0)>0)
+                                 growth_2h=self.market.change_2h_percent.get(signal.symbol,0)>0)
                         if snapshot is not None and p['fresh']:
                             fresh_context=self.market.with_order_flow(context,snapshot)
                             fresh_dynamics=replace(dynamics,change_15s_percent=p['changes']['15'])

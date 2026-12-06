@@ -35,7 +35,7 @@ class MarketMonitorTests(unittest.TestCase):
         monitor = MarketMonitor('https://api.binance.com', ('AAAUSDT',),
                                 300, 3, 1800, early_threshold_percent=.5,
                                 scalp_enabled=False)
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             for at in range(0, 301, 15):
                 self.assertEqual(monitor.update({'AAAUSDT': 100 if at < 300 else 100.6}, now=at), [])
@@ -114,13 +114,13 @@ class MarketMonitorTests(unittest.TestCase):
 
         monitor.client = Mock()
         monitor.client.get.side_effect = response_for
-        changes = monitor.refresh_12h_changes(
+        changes = monitor.refresh_2h_changes(
             ("GOODUSDT", "BADUSDT"), now=1000
         )
         self.assertAlmostEqual(changes["GOODUSDT"], 1)
         self.assertNotIn("BADUSDT", changes)
 
-    def test_refreshes_rolling_12h_changes_from_binance(self) -> None:
+    def test_refreshes_rolling_2h_changes_from_binance(self) -> None:
         response = Mock()
         response.raise_for_status.return_value = None
         response.json.return_value = [
@@ -133,23 +133,23 @@ class MarketMonitorTests(unittest.TestCase):
         )
         monitor.client = Mock()
         monitor.client.get.return_value = response
-        changes = monitor.refresh_12h_changes(
+        changes = monitor.refresh_2h_changes(
             ("GREENUSDT", "REDUSDT"), now=1000
         )
         self.assertAlmostEqual(changes["GREENUSDT"], 2)
         self.assertAlmostEqual(changes["REDUSDT"], -1)
         params = monitor.client.get.call_args.kwargs["params"]
-        self.assertEqual(params["windowSize"], "12h")
+        self.assertEqual(params["windowSize"], "2h")
         self.assertEqual(params["type"], "MINI")
-        self.assertEqual(monitor.last_12h_refresh, 1000)
+        self.assertEqual(monitor.last_2h_refresh, 1000)
 
-    def test_excludes_red_12h_coin_before_signal(self) -> None:
+    def test_excludes_red_2h_coin_before_signal(self) -> None:
         monitor = MarketMonitor(
             "https://api.binance.com", ("REDUSDT",), 300, 3, 1800,
             early_threshold_percent=0.5, entry_confirmation_seconds=0,
         )
         try:
-            monitor.change_12h_percent = {"REDUSDT": -0.01}
+            monitor.change_2h_percent = {"REDUSDT": -0.01}
             monitor.market_stats["REDUSDT"] = (2_000_000, 10)
             for timestamp in range(300):
                 monitor.update({"REDUSDT": 100}, now=timestamp)
@@ -162,16 +162,16 @@ class MarketMonitorTests(unittest.TestCase):
         finally:
             monitor.close()
 
-    def test_empty_12h_refresh_clears_pending_leader(self):
+    def test_empty_2h_refresh_clears_pending_leader(self):
         monitor = MarketMonitor("https://api.binance.com", ("AAAUSDT",), 300, 3, 1800)
         self.addCleanup(monitor.close)
-        monitor.change_12h_percent = {"AAAUSDT": 2}
+        monitor.change_2h_percent = {"AAAUSDT": 2}
         monitor.update({"AAAUSDT": 100}, now=0)
         monitor.update({"AAAUSDT": 104}, now=300)
         self.assertIn("AAAUSDT", monitor.pending_candidates)
         with unittest.mock.patch.object(monitor.client, "get") as get:
             get.return_value.json.return_value = []
-            monitor.refresh_12h_changes(["AAAUSDT"], now=305)
+            monitor.refresh_2h_changes(["AAAUSDT"], now=305)
         self.assertEqual(monitor.update({"AAAUSDT": 105}, now=321), [])
         self.assertFalse(monitor.pending_candidates)
         self.assertFalse(monitor.leaders)
@@ -225,7 +225,7 @@ class MarketMonitorTests(unittest.TestCase):
             "https://api.binance.com", ("DOGEUSDT",), 300, 3, 1800,
             entry_confirmation_seconds=0,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             self.assertEqual(monitor.update({"DOGEUSDT": 100}, now=0), [])
             self.assertEqual(monitor.update({"DOGEUSDT": 104}, now=300), [])
@@ -240,7 +240,7 @@ class MarketMonitorTests(unittest.TestCase):
             "https://api.binance.com", ("DOGEUSDT",), 300, 3, 1800,
             entry_confirmation_seconds=0,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             monitor.update({"DOGEUSDT": 100}, now=0)
             self.assertEqual(monitor.update({"DOGEUSDT": 104}, now=300), [])
@@ -259,7 +259,7 @@ class MarketMonitorTests(unittest.TestCase):
             early_threshold_percent=1,
             entry_confirmation_seconds=0,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             monitor.update({"DOGEUSDT": 100, "PEPEUSDT": 100}, now=0)
             monitor.update({"DOGEUSDT": 101.5, "PEPEUSDT": 104}, now=300)
@@ -277,7 +277,7 @@ class MarketMonitorTests(unittest.TestCase):
             "https://api.binance.com", ("ROCKETUSDT",), 300, 3, 1800,
             early_threshold_percent=0.5, entry_confirmation_seconds=0,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             monitor.market_stats["ROCKETUSDT"] = (2_000_000, 4)
             monitor.update({"ROCKETUSDT": 100}, now=0)
@@ -296,7 +296,7 @@ class MarketMonitorTests(unittest.TestCase):
         )
         try:
             monitor.market_stats["ROCKETUSDT"] = (2_000_000, 4)
-            monitor.change_12h_percent["ROCKETUSDT"] = 1
+            monitor.change_2h_percent["ROCKETUSDT"] = 1
             for now, price in ((0, 100), (280, 102.8), (300, 102.8)):
                 monitor.update({"ROCKETUSDT": price}, now=now)
             self.assertEqual(monitor.update({"ROCKETUSDT": 103.2}, now=580), [])
@@ -315,7 +315,7 @@ class MarketMonitorTests(unittest.TestCase):
             "https://api.binance.com", ("ROCKETUSDT",), 300, 3, 1800,
             early_threshold_percent=3,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             monitor.market_stats["ROCKETUSDT"] = (2_000_000, 4)
             for now, price in ((0, 100), (300, 102.8), (320, 102.8), (601, 103.2)):
@@ -330,7 +330,7 @@ class MarketMonitorTests(unittest.TestCase):
             "https://api.binance.com", ("LEADERUSDT",), 300, 3, 1800,
             early_threshold_percent=0.5, entry_confirmation_seconds=0,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             monitor.market_stats["LEADERUSDT"] = (5_000_000, 20)
             for timestamp in range(300):
@@ -367,7 +367,7 @@ class MarketMonitorTests(unittest.TestCase):
             max_signals_per_cycle=3,
             entry_confirmation_seconds=0,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             monitor.update({symbol: 100 for symbol in symbols}, now=0)
             monitor.update(
@@ -541,7 +541,7 @@ class MarketMonitorTests(unittest.TestCase):
             "https://api.binance.com", ("AAAUSDT",), 300, 3, 1800,
             early_threshold_percent=0.5, entry_confirmation_seconds=20,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             for timestamp in range(0, 301, 15):
                 price = 100 if timestamp < 300 else 100.6
@@ -568,7 +568,7 @@ class MarketMonitorTests(unittest.TestCase):
             early_threshold_percent=0.5, entry_confirmation_seconds=20,
             rescue_window_seconds=90,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             for timestamp in range(0, 301, 15):
                 price = 100 if timestamp < 300 else 100.6
@@ -590,7 +590,7 @@ class MarketMonitorTests(unittest.TestCase):
             "https://api.binance.com", ("AAAUSDT",), 300, 3, 1800,
             early_threshold_percent=0.5, entry_confirmation_seconds=20,
         )
-        monitor.change_12h_percent = dict.fromkeys(monitor.symbols, 1.0)
+        monitor.change_2h_percent = dict.fromkeys(monitor.symbols, 1.0)
         try:
             for timestamp in range(0, 301, 15):
                 monitor.update(

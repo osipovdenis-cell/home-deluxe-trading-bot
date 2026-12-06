@@ -24,7 +24,7 @@ class SignalWorkerTests(unittest.TestCase):
         self.addCleanup(self.market.close)
         self.market.history['X'].extend([(0,100),(100,101)])
         self.market.tick_sizes={'X':.01}
-        self.market.change_12h_percent={'X':2}
+        self.market.change_2h_percent={'X':2}
         self.signal=PumpSignal('X',101,3,300,'лидер')
 
     def test_snapshot_dynamics_do_not_change_while_scanner_advances(self):
@@ -32,10 +32,10 @@ class SignalWorkerTests(unittest.TestCase):
         before=view.entry_dynamics('X',100)
         self.market.history['X'].clear()
         self.market.tick_sizes['X']=5
-        self.market.change_12h_percent={'X':-1}
+        self.market.change_2h_percent={'X':-1}
         self.assertEqual(view.entry_dynamics('X',100),before)
         self.assertEqual(view.tick_sizes['X'],.01)
-        self.assertEqual(view.change_12h_percent['X'],2)
+        self.assertEqual(view.change_2h_percent['X'],2)
 
     def test_slow_decision_does_not_block_submit_and_duplicates_are_bounded(self):
         begun,release,finished=threading.Event(),threading.Event(),threading.Event()
@@ -144,7 +144,7 @@ class SignalWorkerTests(unittest.TestCase):
                 market.entry_dynamics.return_value=dynamics
                 market.execution_safety.return_value=(True,None,.01)
                 market.leader_entry_quality.return_value=(True,None)
-                market.change_12h_percent={'X':2}
+                market.change_2h_percent={'X':2}
                 t.exit_monitor_healthy=lambda:True
                 try:
                     with patch('bot.main.time.time',return_value=101), \

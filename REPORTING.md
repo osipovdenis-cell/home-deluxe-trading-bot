@@ -45,7 +45,7 @@ Never backfill a predictor from prices after the decision.
 
 Frozen hypothesis B: positive 5/20/60-second price changes AND buys greater than
 sells in both the 5- and 60-second windows. Also retain the existing fresh leader
-quality/fading-buy guards, positive 12h change, 0.25% spread and 0.1% tick limits.
+quality/fading-buy guards, positive 2h change, 0.25% spread and 0.1% tick limits.
 Require fresh trades/quotes and complete quote windows. These are a predefined
 test, not thresholds fitted to the three previously linked historical examples.
 The decision snapshot is at most 2 seconds old when captured. B uses only the

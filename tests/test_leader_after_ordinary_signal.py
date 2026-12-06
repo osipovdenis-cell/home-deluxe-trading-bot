@@ -6,7 +6,7 @@ from bot.market import MarketMonitor
 
 def monitor():
     market = MarketMonitor("https://api.binance.com", ("X",), 300, 3, 1800, False, 0, 0.5, 5, 20)
-    market.change_12h_percent = {"X": 5.0}
+    market.change_2h_percent = {"X": 5.0}
     return market
 
 

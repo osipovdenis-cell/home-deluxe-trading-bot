@@ -102,8 +102,8 @@ class RocketEntryWaitWorker:
             if not self.healthy():
                 self._last_block[symbol] = "обработчик выходов недоступен"
                 continue
-            if self.market.change_12h_percent.get(symbol, 0) <= 0:
-                self.finish(trader,job,'CANCELLED','рост за 12ч больше не подтверждён',now)
+            if self.market.change_2h_percent.get(symbol, 0) <= 0:
+                self.finish(trader,job,'CANCELLED','рост за 2ч больше не подтверждён',now)
                 continue
             probe = entry_probe(self.market,job.signal,job.context,job.dynamics,job.signal_at)
             if not self.recovered(probe):

@@ -6,7 +6,7 @@ entry/exit policies, accounts and the rocket comparison are unchanged.
 ## Cohort and clock
 
 Only new confirmation events with a known non-leader signal kind are included.
-The existing universe/12-hour filter remains upstream. Legacy mixed history is
+The existing universe/2-hour filter remains upstream. Legacy mixed history is
 retained, but is NOT used for the new scalp learner or its AI history payload.
 At most 20 symbols are observed, with one episode/symbol/15 minutes. Capacity
 exclusions are counted. No backfill from summary averages.
